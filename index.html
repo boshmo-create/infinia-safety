@@ -290,6 +290,10 @@
       <div class="section-title">בחירת מכונה</div>
       <div class="machine-row" id="machineButtons"></div>
     </div>
+    <div class="card">
+      <div class="section-title">סוג האירוע</div>
+      <div class="grid-buttons" id="reportTypesGrid"></div>
+    </div>
 
     <div class="card">
       <div class="section-title"><span>1. מיקום הבעיה (<span id="currentMachineBadge">PM8</span>)</span></div>
@@ -359,6 +363,17 @@
     <div class="btn-row"><button type="button" class="btn-primary" onclick="saveWorkerInfo()">שמור פרטים</button></div>
   </div>
 </div>
+<div class="modal-backdrop" id="addTypeModal">
+  <div class="modal">
+    <h3>הוספת סוג אירוע חדש</h3>
+    <div class="form-group"><label>שם סוג האירוע</label><input type="text" id="newTypeInput" placeholder="לדוגמה: נזילת שמן / תקלת ציוד..." /></div>
+    <div class="btn-row">
+      <button type="button" class="btn-primary" onclick="confirmAddReportType()">הוסף ושמור</button>
+      <button type="button" class="btn-secondary" onclick="closeModal('addTypeModal')">ביטול</button>
+    </div>
+  </div>
+</div>
+
 
 <div class="modal-backdrop" id="addLocModal">
   <div class="modal">
@@ -755,7 +770,114 @@
       await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "saveSettings", updates: state.settings }) });
       alert("✅ ההגדרות נשמרו בהצלחה בשרת!"); closeModal("adminModal"); renderAll();
     } catch (e) { alert("שגיאה בשמירת ההגדרות"); }
+  }  const DEFAULT_REPORT_TYPES = ["מפגע בטיחות", "כמעט ונפגע", "פציעה"];
+  state.selectedReportType = "מפגע בטיחות";
+  state.customReportTypes = JSON.parse(localStorage.getItem("inf_custom_types") || "[]");
+
+  function getAllReportTypes() {
+    const serverTypes = Array.isArray(state.settings.REPORT_TYPES) && state.settings.REPORT_TYPES.length
+      ? state.settings.REPORT_TYPES
+      : DEFAULT_REPORT_TYPES;
+    return [...new Set([...serverTypes, ...state.customReportTypes])];
   }
+
+  function renderReportTypes() {
+    const types = getAllReportTypes();
+    if (!types.includes(state.selectedReportType)) {
+      state.selectedReportType = types[0] || "מפגע בטיחות";
+    }
+    const grid = document.getElementById("reportTypesGrid");
+    if (!grid) return;
+    grid.innerHTML = types.map(t =>
+      `<button type="button" class="choice-btn ${state.selectedReportType === t ? "selected" : ""}" onclick="selectReportType('${t.replace(/'/g, "\\'")}')">${t}</button>`
+    ).join("") + `<button type="button" class="add-loc-btn" onclick="openAddTypeModal()">+ הוסף סוג אירוע</button>`;
+  }
+
+  function selectReportType(t) {
+    state.selectedReportType = t;
+    renderReportTypes();
+  }
+
+  function openAddTypeModal() {
+    document.getElementById("newTypeInput").value = "";
+    document.getElementById("addTypeModal").classList.add("open");
+  }
+
+  async function confirmAddReportType() {
+    const val = document.getElementById("newTypeInput").value.trim();
+    if (!val) return;
+    if (!state.customReportTypes.includes(val)) {
+      state.customReportTypes.push(val);
+      localStorage.setItem("inf_custom_types", JSON.stringify(state.customReportTypes));
+    }
+    const updatedList = getAllReportTypes();
+    state.settings.REPORT_TYPES = updatedList;
+    state.selectedReportType = val;
+    closeModal("addTypeModal");
+    renderReportTypes();
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "saveSettings", updates: { REPORT_TYPES: updatedList } })
+      });
+    } catch (e) {}
+  }
+
+  const origRenderAll = renderAll;
+  renderAll = function() {
+    origRenderAll();
+    renderReportTypes();
+  };
+  renderReportTypes();
+
+  submitReport = async function() {
+    if (!state.workerName || !state.workerId) { openWorkerModal(); return; }
+    const fullLocation = getFullLocationString();
+    if (!fullLocation) { alert("נא להשלים את בחירת המיקום (מפלס, חלק וצד)"); return; }
+    const desc = document.getElementById("descInput").value.trim();
+    if (!state.photoBase64 && !desc) { alert("נא לצלם תמונה או לכתוב תיאור של הבעיה"); return; }
+
+    const allRecipients = [...new Set([...(state.settings.ALWAYS_EMAILS || []), ...state.selectedManagerEmails])];
+    if (allRecipients.length === 0 && !confirm("לא נבחרו נמענים למייל. לשמור רק בטבלה?")) return;
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true; btn.textContent = "שולח דיווח ויוצר PDF... ⏳";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "submitReport",
+          workerName: state.workerName,
+          workerId: state.workerId,
+          machine: state.currentMachine,
+          reportType: state.selectedReportType,
+          location: fullLocation,
+          description: desc,
+          photoBase64: state.photoBase64,
+          recipients: allRecipients
+        })
+      });
+      const result = await res.json();
+      if (result.status === "ok") {
+        const numText = result.reportNumber ? `\nמספר אירוע: ${result.reportNumber}` : "";
+        alert(`✓ הדיווח נשלח בהצלחה!${numText}`);
+        state.selectedFloor = ""; state.selectedPart = ""; state.selectedSide = "";
+        state.photoBase64 = ""; state.selectedManagerEmails.clear();
+        document.getElementById("descInput").value = "";
+        document.getElementById("photoInput").value = "";
+        document.getElementById("photoPreview").style.display = "none";
+        renderLocationWizard(); renderManagers(); loadServerData();
+      } else {
+        alert("שגיאה בשליחה: " + (result.message || ""));
+      }
+    } catch (e) {
+      alert("שגיאת תקשורת מול השרת. נסה שוב.");
+    } finally {
+      btn.disabled = false; btn.textContent = "שלח דיווח בטיחות ✉️";
+    }
+  };
+
 </script>
 </body>
 </html>
