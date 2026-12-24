@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>דיווח בטיחות - אינפיניה</title>
+  <style>
+    :root {
+      --green: #0B6B3A;
+      --green-dark: #08502B;
+      --green-light: #E8F5EE;
+      --bg: #F4F6F5;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #CBD5E1;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 90px;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 3px solid var(--green);
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .logo-box {
+      background: var(--green);
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    .app-title { font-size: 13px; font-weight: 700; color: var(--green); line-height: 1.25; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .worker-badge {
+      background: var(--green-light);
+      border: 1px solid var(--green);
+      color: var(--green-dark);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: right;
+      line-height: 1.25;
+    }
+    .worker-badge span { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .admin-btn {
+      background: #F1F5F9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 38px;
+      height: 38px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .tabs { display: flex; background: #fff; border-bottom: 1px solid var(--border); }
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--muted);
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+    .tab.active { color: var(--green); border-bottom-color: var(--green); background: #FAFDFB; }
+    .container { max-width: 600px; margin: 0 auto; padding: 12px; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid #E2E8F0;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--green-dark);
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .grid-buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .choice-btn {
+      background: #fff;
+      border: 2px solid var(--green);
+      color: var(--green-dark);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .choice-btn.selected { background: var(--green); color: #fff; }
+    .add-loc-btn {
+      background: #F8FAFC;
+      border: 2px dashed #94A3B8;
+      color: #475569;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 13px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .machine-row { display: flex; gap: 8px; }
+    .machine-pill {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      border: 2px solid var(--green);
+      background: #fff;
+      color: var(--green);
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+    .machine-pill.active { background: var(--green); color: #fff; }
+    .photo-box {
+      display: block;
+      border: 2px dashed var(--green);
+      background: var(--green-light);
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--green-dark);
+      font-weight: 700;
+    }
+    .photo-preview {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 10px;
+      display: none;
+    }
+    textarea, input[type="text"], input[type="number"], input[type="email"] {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+    .mic-btn {
+      margin-top: 8px;
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      color: #1D4ED8;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .mic-btn.recording { background: #FEE2E2; border-color: #FCA5A5; color: #B91C1C; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--green);
+      background: #fff;
+      color: var(--green-dark);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .chip.selected { background: var(--green); color: #fff; }
+    .submit-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      z-index: 25;
+    }
+    .submit-btn {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      display: block;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .submit-btn:disabled { background: #94A3B8; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { background: var(--green); color: #fff; padding: 10px 8px; text-align: right; }
+    td { padding: 10px 8px; border-bottom: 1px solid #E2E8F0; }
+    .badge-ok {
+      background: #DCFCE7;
+      color: #166534;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .modal h3 { margin-top: 0; color: var(--green-dark); }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    .btn-primary {
+      flex: 1;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #E2E8F0;
+      color: #334155;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .admin-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .del-btn {
+      background: #FEE2E2;
+      color: #B91C1C;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hidden { display: none !important; }
+    .loader { text-align: center; padding: 14px; color: var(--green); font-weight: 700; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo-box">אינפיניה</div>
+    <div class="app-title">דיווח בטיחות<br><span id="headerMachineLabel" style="font-weight:600;color:#475569;">מכונה 8 (PM8)</span></div>
+  </div>
+  <div class="header-right">
+    <div class="worker-badge" onclick="openWorkerModal()">
+      <div id="headerWorkerName">הזן שם עובד</div>
+      <span id="headerWorkerId">מספר עובד: ---</span>
+    </div>
+    <button type="button" class="admin-btn" onclick="openAdminAuth()">⚙️</button>
+  </div>
+</header>
+<div class="tabs">
+  <div class="tab active" id="tabReport" onclick="switchTab('report')">דיווח חדש</div>
+  <div class="tab" id="tabStats" onclick="switchTab('stats')">דירוג חודשי 🏆</div>
+</div>
+<div class="container">
+  <div id="loadingBanner" class="loader hidden">טוען נתונים מהמערכת...</div>
+  <div id="viewReport">
+    <div class="card hidden" id="machineSelectorCard">
+      <div class="section-title">בחירת מכונה</div>
+      <div class="machine-row" id="machineButtons"></div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span>1. מיקום הבעיה (<span id="currentMachineBadge">PM8</span>)</span></div>
+      <div class="grid-buttons" id="locationsGrid"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">2. צילום המפגע</div>
+      <label class="photo-box" for="photoInput">
+        📷 לחץ לצילום או בחירת תמונה
+        <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(event)" />
+      </label>
+      <img id="photoPreview" class="photo-preview" alt="תצוגה מקדימה" />
+    </div>
+    <div class="card">
+      <div class="section-title">3. תיאור הבעיה</div>
+      <textarea id="descInput" rows="3" placeholder="תאר בקצרה את המפגע או הבעיה..."></textarea>
+      <button type="button" class="mic-btn" id="micBtn" onclick="toggleVoice()">🎤 הקלטה קולית בעברית</button>
+    </div>
+
+    
