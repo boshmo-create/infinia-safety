@@ -98,6 +98,7 @@
       align-items: center;
       justify-content: space-between;
     }
+    .sub-label { font-size: 13px; font-weight: 700; color: var(--muted); margin: 12px 0 6px 0; }
     .grid-buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .choice-btn {
       background: #fff;
@@ -110,6 +111,17 @@
       cursor: pointer;
     }
     .choice-btn.selected { background: var(--green); color: #fff; }
+    .side-btn {
+      background: #F0FDF4;
+      border: 2px solid var(--green);
+      color: var(--green-dark);
+      font-weight: 800;
+      font-size: 16px;
+      padding: 14px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .side-btn.selected { background: var(--green); color: #fff; }
     .add-loc-btn {
       background: #F8FAFC;
       border: 2px dashed #94A3B8;
@@ -119,6 +131,15 @@
       padding: 13px 10px;
       border-radius: 10px;
       cursor: pointer;
+    }
+    .selected-summary {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--green-light);
+      border-radius: 8px;
+      color: var(--green-dark);
+      font-weight: 800;
+      font-size: 14px;
     }
     .machine-row { display: flex; gap: 8px; }
     .machine-pill {
@@ -210,14 +231,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th { background: var(--green); color: #fff; padding: 10px 8px; text-align: right; }
     td { padding: 10px 8px; border-bottom: 1px solid #E2E8F0; }
-    .badge-ok {
-      background: #DCFCE7;
-      color: #166534;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 12px;
-    }
+    .badge-ok { background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px; }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -242,50 +256,15 @@
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-weight: 700; font-size: 13px; margin-bottom: 4px; }
     .btn-row { display: flex; gap: 8px; margin-top: 12px; }
-    .btn-primary {
-      flex: 1;
-      background: var(--green);
-      color: #fff;
-      border: none;
-      padding: 12px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    .btn-secondary {
-      background: #E2E8F0;
-      color: #334155;
-      border: none;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .admin-list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px;
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
-      border-radius: 8px;
-      margin-bottom: 6px;
-      font-size: 13px;
-    }
-    .del-btn {
-      background: #FEE2E2;
-      color: #B91C1C;
-      border: none;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .btn-primary { flex: 1; background: var(--green); color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .btn-secondary { background: #E2E8F0; color: #334155; border: none; padding: 12px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .admin-list-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+    .del-btn { background: #FEE2E2; color: #B91C1C; border: none; border-radius: 6px; padding: 4px 8px; font-weight: 700; cursor: pointer; }
     .hidden { display: none !important; }
     .loader { text-align: center; padding: 14px; color: var(--green); font-weight: 700; }
   </style>
 </head>
+
 <body>
 <header>
   <div class="brand">
@@ -311,10 +290,25 @@
       <div class="section-title">בחירת מכונה</div>
       <div class="machine-row" id="machineButtons"></div>
     </div>
+
     <div class="card">
       <div class="section-title"><span>1. מיקום הבעיה (<span id="currentMachineBadge">PM8</span>)</span></div>
-      <div class="grid-buttons" id="locationsGrid"></div>
+      <div class="sub-label" style="margin-top:0;">שלב א׳: בחר מפלס / אזור</div>
+      <div class="grid-buttons" id="floorsGrid"></div>
+
+      <div id="partsBlock" class="hidden">
+        <div class="sub-label">שלב ב׳: בחר חלק במכונה / חדר</div>
+        <div class="grid-buttons" id="partsGrid"></div>
+      </div>
+
+      <div id="sidesBlock" class="hidden">
+        <div class="sub-label">שלב ג׳: בחר צד</div>
+        <div class="grid-buttons" id="sidesGrid"></div>
+      </div>
+
+      <div id="selectedLocationSummary" class="selected-summary hidden"></div>
     </div>
+
     <div class="card">
       <div class="section-title">2. צילום המפגע</div>
       <label class="photo-box" for="photoInput">
@@ -323,21 +317,25 @@
       </label>
       <img id="photoPreview" class="photo-preview" alt="תצוגה מקדימה" />
     </div>
+
     <div class="card">
       <div class="section-title">3. תיאור הבעיה</div>
       <textarea id="descInput" rows="3" placeholder="תאר בקצרה את המפגע או הבעיה..."></textarea>
       <button type="button" class="mic-btn" id="micBtn" onclick="toggleVoice()">🎤 הקלטה קולית בעברית</button>
     </div>
+
     <div class="card">
       <div class="section-title">4. נמענים לשליחה במייל</div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">לחץ על שם ראש משמרת להוספה אוטומטית לרשימה:</div>
       <div class="chips" id="managersChips"></div>
       <div id="fixedEmailsInfo" style="margin-top:10px;font-size:12px;color:#475569;"></div>
     </div>
+
     <div class="submit-bar">
       <button type="button" class="submit-btn" id="submitBtn" onclick="submitReport()">שלח דיווח בטיחות ✉️</button>
     </div>
   </div>
+
   <div id="viewStats" class="hidden">
     <div class="card">
       <div class="section-title">
@@ -356,15 +354,15 @@
 <div class="modal-backdrop" id="workerModal">
   <div class="modal">
     <h3>פרטי העובד המדווח</h3>
-    <div class="form-group"><label>שם פרטי ומשפחה</label><input type="text" id="inputWorkerName" placeholder="לדוגמה: בוריס שפר" /></div>
-    <div class="form-group"><label>מספר עובד</label><input type="number" id="inputWorkerId" placeholder="לדוגמה: 12345" /></div>
+    <div class="form-group"><label>שם פרטי ומשפחה</label><input type="text" id="inputWorkerName" placeholder="לדוגמה: בוריס שפרלינג" /></div>
+    <div class="form-group"><label>מספר עובד</label><input type="number" id="inputWorkerId" placeholder="לדוגמה: 3289" /></div>
     <div class="btn-row"><button type="button" class="btn-primary" onclick="saveWorkerInfo()">שמור פרטים</button></div>
   </div>
 </div>
 
 <div class="modal-backdrop" id="addLocModal">
   <div class="modal">
-    <h3>הוספת מיקום חדש (<span id="addLocMachineTitle">PM8</span>)</h3>
+    <h3>הוספת מיקום חדש (<span id="addLocFloorTitle"></span>)</h3>
     <div class="form-group"><label>שם המיקום / התחנה</label><input type="text" id="newLocInput" placeholder="הזן שם מיקום..." /></div>
     <div class="btn-row">
       <button type="button" class="btn-primary" onclick="confirmAddLocation()">הוסף מיקום</button>
@@ -413,14 +411,35 @@
     </div>
   </div>
 </div>
-
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbxhySq0MdrdESKjthBgBJkOpjZHL9km1er5OTwQtvnPdi3mjhqFs2xIHm-TYFo1Jbm6/exec";
+
+  const FLOOR_STRUCTURE = {
+    "קומת קרקע": {
+      needsSide: true,
+      parts: ["חלק רטוב", "הוד ראשון", "ספיד סייזר", "הוד שני", "פופ ריל", "מגלילה", "חדר חשמל"]
+    },
+    "קומת מכונה": {
+      needsSide: true,
+      parts: ["חלק רטוב", "הוד ראשון", "ספיד סייזר", "הוד שני", "פופ ריל", "מגלילה", "חדר חשמל"]
+    },
+    "גלריה": {
+      needsSide: false,
+      parts: ["חלק רטוב", "הוד ראשון", "ספיד סייזר", "הוד שני", "פופ ריל", "חדר חשמל"]
+    },
+    "כללי / חדרים": {
+      needsSide: false,
+      parts: ["חדר מגלילה", "חדר בקרה", "מחסן גלילים"]
+    }
+  };
+
   let state = {
     workerName: localStorage.getItem("inf_worker_name") || "",
     workerId: localStorage.getItem("inf_worker_id") || "",
     currentMachine: "PM8",
-    selectedLocation: "",
+    selectedFloor: "",
+    selectedPart: "",
+    selectedSide: "",
     photoBase64: "",
     selectedManagerEmails: new Set(),
     settings: {
@@ -434,7 +453,7 @@
         PM2: { visible: false, label: "מכונה 2 (PM2)" }
       }
     },
-    locations: { PM8: ["אזור יבש", "אזור רטוב", "מכבשים", "גלילה", "חדר בקרה", "מחסן גלילים"], PM4: [], PM2: [] },
+    customParts: JSON.parse(localStorage.getItem("inf_custom_parts") || "{}"),
     leaderboard: []
   };
 
@@ -470,6 +489,7 @@
     document.getElementById("viewReport").classList.toggle("hidden", tab !== "report");
     document.getElementById("viewStats").classList.toggle("hidden", tab !== "stats");
   }
+
   async function loadServerData() {
     const banner = document.getElementById("loadingBanner"); banner.classList.remove("hidden");
     try {
@@ -477,13 +497,19 @@
       const data = await res.json();
       if (data.status === "ok") {
         if (data.settings) state.settings = { ...state.settings, ...data.settings };
-        if (data.locations) state.locations = { ...state.locations, ...data.locations };
         if (data.leaderboard) state.leaderboard = data.leaderboard;
         renderAll();
       }
     } catch (e) { console.error(e); } finally { banner.classList.add("hidden"); }
   }
-  function renderAll() { renderMachines(); renderLocations(); renderManagers(); renderLeaderboard(); }
+
+  function renderAll() {
+    renderMachines();
+    renderLocationWizard();
+    renderManagers();
+    renderLeaderboard();
+  }
+
   function renderMachines() {
     const machines = state.settings.MACHINES || {};
     const visibleKeys = Object.keys(machines).filter(k => machines[k].visible);
@@ -498,27 +524,114 @@
     document.getElementById("currentMachineBadge").textContent = state.currentMachine;
     document.getElementById("headerMachineLabel").textContent = (machines[state.currentMachine]?.label) || state.currentMachine;
   }
-  function selectMachine(m) { state.currentMachine = m; state.selectedLocation = ""; renderMachines(); renderLocations(); }
-  function renderLocations() {
-    const list = state.locations[state.currentMachine] || [];
-    document.getElementById("locationsGrid").innerHTML = list.map(loc =>
-      `<button type="button" class="choice-btn ${state.selectedLocation === loc ? "selected" : ""}" onclick="selectLocation('${loc.replace(/'/g, "\\'")}')">${loc}</button>`
-    ).join("") + `<button type="button" class="add-loc-btn" onclick="openAddLocModal()">+ הוסף מיקום</button>`;
+  function selectMachine(m) {
+    state.currentMachine = m;
+    state.selectedFloor = ""; state.selectedPart = ""; state.selectedSide = "";
+    renderMachines(); renderLocationWizard();
   }
-  function selectLocation(loc) { state.selectedLocation = loc; renderLocations(); }
+
+  function requiresSideSelection(floor, part) {
+    if (!floor || !part) return false;
+    if (!FLOOR_STRUCTURE[floor]?.needsSide) return false;
+    if (part === "חדר חשמל") return false;
+    return true;
+  }
+
+  function getFullLocationString() {
+    if (!state.selectedFloor || !state.selectedPart) return "";
+    if (requiresSideSelection(state.selectedFloor, state.selectedPart)) {
+      if (!state.selectedSide) return "";
+      return `${state.selectedFloor} - ${state.selectedPart} - ${state.selectedSide}`;
+    }
+    return `${state.selectedFloor} - ${state.selectedPart}`;
+  }
+
+  function renderLocationWizard() {
+    const floors = Object.keys(FLOOR_STRUCTURE);
+    document.getElementById("floorsGrid").innerHTML = floors.map(f =>
+      `<button type="button" class="choice-btn ${state.selectedFloor === f ? "selected" : ""}" onclick="selectFloor('${f}')">${f}</button>`
+    ).join("");
+
+    const partsBlock = document.getElementById("partsBlock");
+    const sidesBlock = document.getElementById("sidesBlock");
+    const summaryEl = document.getElementById("selectedLocationSummary");
+
+    if (!state.selectedFloor) {
+      partsBlock.classList.add("hidden");
+      sidesBlock.classList.add("hidden");
+      summaryEl.classList.add("hidden");
+      return;
+    }
+
+    partsBlock.classList.remove("hidden");
+    const baseParts = FLOOR_STRUCTURE[state.selectedFloor].parts || [];
+    const extraParts = state.customParts[state.selectedFloor] || [];
+    const allParts = [...baseParts, ...extraParts];
+
+    document.getElementById("partsGrid").innerHTML = allParts.map(p =>
+      `<button type="button" class="choice-btn ${state.selectedPart === p ? "selected" : ""}" onclick="selectPart('${p.replace(/'/g, "\\'")}')">${p}</button>`
+    ).join("") + `<button type="button" class="add-loc-btn" onclick="openAddLocModal()">+ הוסף חלק / חדר</button>`;
+
+    if (requiresSideSelection(state.selectedFloor, state.selectedPart)) {
+      sidesBlock.classList.remove("hidden");
+      const sides = ["צד קדמי", "צד אחורי"];
+      document.getElementById("sidesGrid").innerHTML = sides.map(s =>
+        `<button type="button" class="side-btn ${state.selectedSide === s ? "selected" : ""}" onclick="selectSide('${s}')">${s}</button>`
+      ).join("");
+    } else {
+      sidesBlock.classList.add("hidden");
+    }
+
+    const fullLoc = getFullLocationString();
+    if (fullLoc) {
+      summaryEl.textContent = "✓ מיקום נבחר: " + fullLoc;
+      summaryEl.classList.remove("hidden");
+    } else {
+      summaryEl.classList.add("hidden");
+    }
+  }
+
+  function selectFloor(f) {
+    state.selectedFloor = f;
+    state.selectedPart = "";
+    state.selectedSide = "";
+    renderLocationWizard();
+  }
+  function selectPart(p) {
+    state.selectedPart = p;
+    state.selectedSide = "";
+    renderLocationWizard();
+  }
+  function selectSide(s) {
+    state.selectedSide = s;
+    renderLocationWizard();
+  }
+
   function openAddLocModal() {
-    document.getElementById("addLocMachineTitle").textContent = state.currentMachine;
+    document.getElementById("addLocFloorTitle").textContent = state.selectedFloor;
     document.getElementById("newLocInput").value = "";
     document.getElementById("addLocModal").classList.add("open");
   }
   async function confirmAddLocation() {
     const val = document.getElementById("newLocInput").value.trim();
-    if (!val) return;
-    if (!state.locations[state.currentMachine]) state.locations[state.currentMachine] = [];
-    if (!state.locations[state.currentMachine].includes(val)) state.locations[state.currentMachine].push(val);
-    state.selectedLocation = val; closeModal("addLocModal"); renderLocations();
-    try { await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "addLocation", machine: state.currentMachine, locationName: val }) }); } catch (e) {}
+    if (!val || !state.selectedFloor) return;
+    if (!state.customParts[state.selectedFloor]) state.customParts[state.selectedFloor] = [];
+    if (!state.customParts[state.selectedFloor].includes(val)) {
+      state.customParts[state.selectedFloor].push(val);
+      localStorage.setItem("inf_custom_parts", JSON.stringify(state.customParts));
+    }
+    state.selectedPart = val;
+    state.selectedSide = "";
+    closeModal("addLocModal");
+    renderLocationWizard();
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "addLocation", machine: state.currentMachine, locationName: `${state.selectedFloor} - ${val}` })
+      });
+    } catch (e) {}
   }
+
   function renderManagers() {
     const managers = state.settings.SHIFT_MANAGERS || [];
     const always = state.settings.ALWAYS_EMAILS || [];
@@ -536,6 +649,7 @@
     state.selectedManagerEmails.has(mgr.email) ? state.selectedManagerEmails.delete(mgr.email) : state.selectedManagerEmails.add(mgr.email);
     renderManagers();
   }
+
   function handlePhoto(e) {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
@@ -569,7 +683,8 @@
   }
   async function submitReport() {
     if (!state.workerName || !state.workerId) { openWorkerModal(); return; }
-    if (!state.selectedLocation) { alert("נא לבחור מיקום הבעיה"); return; }
+    const fullLocation = getFullLocationString();
+    if (!fullLocation) { alert("נא להשלים את בחירת המיקום (מפלס, חלק וצד)"); return; }
     const desc = document.getElementById("descInput").value.trim();
     if (!state.photoBase64 && !desc) { alert("נא לצלם תמונה או להזין תיאור"); return; }
     const recipients = [...(state.settings.ALWAYS_EMAILS || []), ...Array.from(state.selectedManagerEmails)];
@@ -579,17 +694,17 @@
         method: "POST",
         body: JSON.stringify({
           action: "submitReport", workerId: state.workerId, workerName: state.workerName,
-          machine: state.currentMachine, location: state.selectedLocation, description: desc,
+          machine: state.currentMachine, location: fullLocation, description: desc,
           photoBase64: state.photoBase64, recipients: recipients
         })
       });
       const data = await res.json();
       if (data.status === "ok") {
         alert("✅ הדיווח נשלח בהצלחה!");
-        state.selectedLocation = ""; state.photoBase64 = "";
+        state.selectedFloor = ""; state.selectedPart = ""; state.selectedSide = ""; state.photoBase64 = "";
         document.getElementById("photoPreview").style.display = "none";
         document.getElementById("descInput").value = "";
-        renderLocations(); loadServerData();
+        renderLocationWizard(); loadServerData();
       } else { alert("שגיאה: " + (data.message || "")); }
     } catch (e) { alert("שגיאת תקשורת, נסה שוב"); } finally { btn.disabled = false; btn.textContent = "שלח דיווח בטיחות ✉️"; }
   }
@@ -644,5 +759,3 @@
 </script>
 </body>
 </html>
-
-    
