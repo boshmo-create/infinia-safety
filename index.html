@@ -328,5 +328,321 @@
       <textarea id="descInput" rows="3" placeholder="תאר בקצרה את המפגע או הבעיה..."></textarea>
       <button type="button" class="mic-btn" id="micBtn" onclick="toggleVoice()">🎤 הקלטה קולית בעברית</button>
     </div>
+    <div class="card">
+      <div class="section-title">4. נמענים לשליחה במייל</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">לחץ על שם ראש משמרת להוספה אוטומטית לרשימה:</div>
+      <div class="chips" id="managersChips"></div>
+      <div id="fixedEmailsInfo" style="margin-top:10px;font-size:12px;color:#475569;"></div>
+    </div>
+    <div class="submit-bar">
+      <button type="button" class="submit-btn" id="submitBtn" onclick="submitReport()">שלח דיווח בטיחות ✉️</button>
+    </div>
+  </div>
+  <div id="viewStats" class="hidden">
+    <div class="card">
+      <div class="section-title">
+        <span>טבלת מדווחים - החודש הנוכחי</span>
+        <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="loadServerData()">רענן 🔄</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">מתעדכן אוטומטית ונשלח להנהלה בסוף החודש ב-23:59.</p>
+      <table>
+        <thead><tr><th>#</th><th>שם עובד</th><th>מספר עובד</th><th>דיווחים</th></tr></thead>
+        <tbody id="leaderboardBody"><tr><td colspan="4" style="text-align:center;">טוען נתונים...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="workerModal">
+  <div class="modal">
+    <h3>פרטי העובד המדווח</h3>
+    <div class="form-group"><label>שם פרטי ומשפחה</label><input type="text" id="inputWorkerName" placeholder="לדוגמה: בוריס שפר" /></div>
+    <div class="form-group"><label>מספר עובד</label><input type="number" id="inputWorkerId" placeholder="לדוגמה: 12345" /></div>
+    <div class="btn-row"><button type="button" class="btn-primary" onclick="saveWorkerInfo()">שמור פרטים</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="addLocModal">
+  <div class="modal">
+    <h3>הוספת מיקום חדש (<span id="addLocMachineTitle">PM8</span>)</h3>
+    <div class="form-group"><label>שם המיקום / התחנה</label><input type="text" id="newLocInput" placeholder="הזן שם מיקום..." /></div>
+    <div class="btn-row">
+      <button type="button" class="btn-primary" onclick="confirmAddLocation()">הוסף מיקום</button>
+      <button type="button" class="btn-secondary" onclick="closeModal('addLocModal')">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal">
+    <h3>הגדרות מנהל (Admin)</h3>
+    <div class="form-group">
+      <label>קבוצה 1: מיילים קבועים (נשלחים בכל דיווח)</label>
+      <div id="adminAlwaysList"></div>
+      <div class="btn-row">
+        <input type="email" id="newAlwaysEmail" placeholder="הוסף מייל קבוע..." />
+        <button type="button" class="btn-primary" style="flex:0 0 80px;" onclick="addAlwaysEmail()">הוסף</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>קבוצה 2: נמענים לדוח חודשי (23:59 בסוף חודש)</label>
+      <div id="adminMonthlyList"></div>
+      <div class="btn-row">
+        <input type="email" id="newMonthlyEmail" placeholder="הוסף מייל לדוח חודשי..." />
+        <button type="button" class="btn-primary" style="flex:0 0 80px;" onclick="addMonthlyEmail()">הוסף</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>כפתורי ראשי משמרת / מנהלים</label>
+      <div id="adminManagersList"></div>
+      <div class="btn-row">
+        <input type="text" id="newMgrName" placeholder="שם (דני)" />
+        <input type="email" id="newMgrEmail" placeholder="מייל" />
+        <button type="button" class="btn-primary" style="flex:0 0 70px;" onclick="addManager()">הוסף</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>הצגת מכונות בממשק</label>
+      <label style="font-weight:400;"><input type="checkbox" id="chkPM8" checked> מכונה 8 (PM8)</label>
+      <label style="font-weight:400;"><input type="checkbox" id="chkPM4"> מכונה 4 (PM4)</label>
+      <label style="font-weight:400;"><input type="checkbox" id="chkPM2"> מכונה 2 (PM2)</label>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn-primary" onclick="saveAdminSettings()">שמור הגדרות בשרת 💾</button>
+      <button type="button" class="btn-secondary" onclick="closeModal('adminModal')">סגור</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://google.com";
+  let state = {
+    workerName: localStorage.getItem("inf_worker_name") || "",
+    workerId: localStorage.getItem("inf_worker_id") || "",
+    currentMachine: "PM8",
+    selectedLocation: "",
+    photoBase64: "",
+    selectedManagerEmails: new Set(),
+    settings: {
+      ADMIN_PIN: 3301,
+      ALWAYS_EMAILS: [],
+      MONTHLY_EMAILS: [],
+      SHIFT_MANAGERS: [{ name: "דני", email: "" }, { name: "ביטא", email: "" }],
+      MACHINES: {
+        PM8: { visible: true, label: "מכונה 8 (PM8)" },
+        PM4: { visible: false, label: "מכונה 4 (PM4)" },
+        PM2: { visible: false, label: "מכונה 2 (PM2)" }
+      }
+    },
+    locations: { PM8: ["אזור יבש", "אזור רטוב", "מכבשים", "גלילה", "חדר בקרה", "מחסן גלילים"], PM4: [], PM2: [] },
+    leaderboard: []
+  };
+
+  window.onload = () => {
+    updateHeaderWorker();
+    if (!state.workerName || !state.workerId) openWorkerModal();
+    renderAll();
+    loadServerData();
+  };
+
+  function updateHeaderWorker() {
+    document.getElementById("headerWorkerName").textContent = state.workerName || "הזן שם עובד";
+    document.getElementById("headerWorkerId").textContent = "מספר עובד: " + (state.workerId || "---");
+  }
+  function openWorkerModal() {
+    document.getElementById("inputWorkerName").value = state.workerName;
+    document.getElementById("inputWorkerId").value = state.workerId;
+    document.getElementById("workerModal").classList.add("open");
+  }
+  function saveWorkerInfo() {
+    const name = document.getElementById("inputWorkerName").value.trim();
+    const id = document.getElementById("inputWorkerId").value.trim();
+    if (!name || !id) { alert("נא למלא שם מלא ומספר עובד"); return; }
+    state.workerName = name; state.workerId = id;
+    localStorage.setItem("inf_worker_name", name);
+    localStorage.setItem("inf_worker_id", id);
+    updateHeaderWorker(); closeModal("workerModal");
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+  function switchTab(tab) {
+    document.getElementById("tabReport").classList.toggle("active", tab === "report");
+    document.getElementById("tabStats").classList.toggle("active", tab === "stats");
+    document.getElementById("viewReport").classList.toggle("hidden", tab !== "report");
+    document.getElementById("viewStats").classList.toggle("hidden", tab !== "stats");
+  }
+  async function loadServerData() {
+    const banner = document.getElementById("loadingBanner"); banner.classList.remove("hidden");
+    try {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      if (data.status === "ok") {
+        if (data.settings) state.settings = { ...state.settings, ...data.settings };
+        if (data.locations) state.locations = { ...state.locations, ...data.locations };
+        if (data.leaderboard) state.leaderboard = data.leaderboard;
+        renderAll();
+      }
+    } catch (e) { console.error(e); } finally { banner.classList.add("hidden"); }
+  }
+  function renderAll() { renderMachines(); renderLocations(); renderManagers(); renderLeaderboard(); }
+  function renderMachines() {
+    const machines = state.settings.MACHINES || {};
+    const visibleKeys = Object.keys(machines).filter(k => machines[k].visible);
+    const card = document.getElementById("machineSelectorCard");
+    if (visibleKeys.length <= 1) { card.classList.add("hidden"); state.currentMachine = visibleKeys[0] || "PM8"; }
+    else {
+      card.classList.remove("hidden");
+      document.getElementById("machineButtons").innerHTML = visibleKeys.map(k =>
+        `<div class="machine-pill ${state.currentMachine === k ? "active" : ""}" onclick="selectMachine('${k}')">${machines[k].label || k}</div>`
+      ).join("");
+    }
+    document.getElementById("currentMachineBadge").textContent = state.currentMachine;
+    document.getElementById("headerMachineLabel").textContent = (machines[state.currentMachine]?.label) || state.currentMachine;
+  }
+  function selectMachine(m) { state.currentMachine = m; state.selectedLocation = ""; renderMachines(); renderLocations(); }
+  function renderLocations() {
+    const list = state.locations[state.currentMachine] || [];
+    document.getElementById("locationsGrid").innerHTML = list.map(loc =>
+      `<button type="button" class="choice-btn ${state.selectedLocation === loc ? "selected" : ""}" onclick="selectLocation('${loc.replace(/'/g, "\\'")}')">${loc}</button>`
+    ).join("") + `<button type="button" class="add-loc-btn" onclick="openAddLocModal()">+ הוסף מיקום</button>`;
+  }
+  function selectLocation(loc) { state.selectedLocation = loc; renderLocations(); }
+  function openAddLocModal() {
+    document.getElementById("addLocMachineTitle").textContent = state.currentMachine;
+    document.getElementById("newLocInput").value = "";
+    document.getElementById("addLocModal").classList.add("open");
+  }
+  async function confirmAddLocation() {
+    const val = document.getElementById("newLocInput").value.trim();
+    if (!val) return;
+    if (!state.locations[state.currentMachine]) state.locations[state.currentMachine] = [];
+    if (!state.locations[state.currentMachine].includes(val)) state.locations[state.currentMachine].push(val);
+    state.selectedLocation = val; closeModal("addLocModal"); renderLocations();
+    try { await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "addLocation", machine: state.currentMachine, locationName: val }) }); } catch (e) {}
+  }
+  function renderManagers() {
+    const managers = state.settings.SHIFT_MANAGERS || [];
+    const always = state.settings.ALWAYS_EMAILS || [];
+    document.getElementById("managersChips").innerHTML = managers.map((m, idx) => {
+      const isSelected = Boolean(m.email) && state.selectedManagerEmails.has(m.email);
+      return `<button type="button" class="chip ${isSelected ? "selected" : ""}" onclick="toggleManager(${idx})">${isSelected ? "✓ " : ""}${m.name} ${!m.email ? "(ללא מייל)" : ""}</button>`;
+    }).join("");
+    document.getElementById("fixedEmailsInfo").textContent = always.length > 0
+      ? `✓ נשלח אוטומטית גם ל-${always.length} כתובות קבועות במערכת`
+      : `טרם הוגדרו כתובות קבועות (ניתן להוסיף בהגדרות מנהל ⚙️)`;
+  }
+  function toggleManager(idx) {
+    const mgr = state.settings.SHIFT_MANAGERS[idx];
+    if (!mgr || !mgr.email) { alert("עדיין לא הוגדר מייל עבור " + (mgr?.name || "איש קשר זה")); return; }
+    state.selectedManagerEmails.has(mgr.email) ? state.selectedManagerEmails.delete(mgr.email) : state.selectedManagerEmails.add(mgr.email);
+    renderManagers();
+  }
+  function handlePhoto(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas"); const maxW = 1024;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        state.photoBase64 = canvas.toDataURL("image/jpeg", 0.78);
+        const preview = document.getElementById("photoPreview");
+        preview.src = state.photoBase64; preview.style.display = "block";
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  let recognition = null;
+  function toggleVoice() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) { alert("הדפדפן לא תומך בהקלטה קולית"); return; }
+    const btn = document.getElementById("micBtn");
+    if (recognition) { recognition.stop(); recognition = null; btn.classList.remove("recording"); btn.textContent = "🎤 הקלטה קולית בעברית"; return; }
+    recognition = new SpeechRec(); recognition.lang = "he-IL";
+    recognition.onstart = () => { btn.classList.add("recording"); btn.textContent = "⏹ מקליט... דבר כעת"; };
+    recognition.onresult = (ev) => { const box = document.getElementById("descInput"); box.value = (box.value ? box.value + " " : "") + ev.results[0][0].transcript; };
+    recognition.onend = () => { recognition = null; btn.classList.remove("recording"); btn.textContent = "🎤 הקלטה קולית בעברית"; };
+    recognition.start();
+  }
+  async function submitReport() {
+    if (!state.workerName || !state.workerId) { openWorkerModal(); return; }
+    if (!state.selectedLocation) { alert("נא לבחור מיקום הבעיה"); return; }
+    const desc = document.getElementById("descInput").value.trim();
+    if (!state.photoBase64 && !desc) { alert("נא לצלם תמונה או להזין תיאור"); return; }
+    const recipients = [...(state.settings.ALWAYS_EMAILS || []), ...Array.from(state.selectedManagerEmails)];
+    const btn = document.getElementById("submitBtn"); btn.disabled = true; btn.textContent = "שולח דיווח... ⏳";
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "submitReport", workerId: state.workerId, workerName: state.workerName,
+          machine: state.currentMachine, location: state.selectedLocation, description: desc,
+          photoBase64: state.photoBase64, recipients: recipients
+        })
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        alert("✅ הדיווח נשלח בהצלחה!");
+        state.selectedLocation = ""; state.photoBase64 = "";
+        document.getElementById("photoPreview").style.display = "none";
+        document.getElementById("descInput").value = "";
+        renderLocations(); loadServerData();
+      } else { alert("שגיאה: " + (data.message || "")); }
+    } catch (e) { alert("שגיאת תקשורת, נסה שוב"); } finally { btn.disabled = false; btn.textContent = "שלח דיווח בטיחות ✉️"; }
+  }
+  function renderLeaderboard() {
+    const tbody = document.getElementById("leaderboardBody");
+    if (!state.leaderboard || !state.leaderboard.length) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">טרם נשלחו דיווחים החודש</td></tr>`; return;
+    }
+    tbody.innerHTML = state.leaderboard.map((r, i) =>
+      `<tr><td><strong>${i + 1}</strong></td><td>${r.workerName}</td><td>${r.workerId}</td><td><strong>${r.count}</strong> ${r.count >= 3 ? '<span class="badge-ok">יעד הושג ✓</span>' : ""}</td></tr>`
+    ).join("");
+  }
+  function openAdminAuth() {
+    const pin = prompt("הזן קוד מנהל (PIN):");
+    if (String(pin) === String(state.settings.ADMIN_PIN || 3301)) { renderAdminPanel(); document.getElementById("adminModal").classList.add("open"); }
+    else if (pin !== null) { alert("קוד שגוי"); }
+  }
+  function renderAdminPanel() {
+    document.getElementById("adminAlwaysList").innerHTML = (state.settings.ALWAYS_EMAILS || []).map((e, i) =>
+      `<div class="admin-list-item"><span>${e}</span><button type="button" class="del-btn" onclick="removeAlwaysEmail(${i})">הסר</button></div>`).join("") || '<div style="font-size:12px;color:#64748B;">אין כתובות קבועות</div>';
+    document.getElementById("adminMonthlyList").innerHTML = (state.settings.MONTHLY_EMAILS || []).map((e, i) =>
+      `<div class="admin-list-item"><span>${e}</span><button type="button" class="del-btn" onclick="removeMonthlyEmail(${i})">הסר</button></div>`).join("") || '<div style="font-size:12px;color:#64748B;">אין כתובות לדוח חודשי</div>';
+    document.getElementById("adminManagersList").innerHTML = (state.settings.SHIFT_MANAGERS || []).map((m, i) =>
+      `<div class="admin-list-item"><span><strong>${m.name}</strong> (${m.email || "חסר מייל"})</span><button type="button" class="del-btn" onclick="removeManager(${i})">הסר</button></div>`).join("");
+    const machines = state.settings.MACHINES || {};
+    document.getElementById("chkPM8").checked = machines.PM8?.visible !== false;
+    document.getElementById("chkPM4").checked = Boolean(machines.PM4?.visible);
+    document.getElementById("chkPM2").checked = Boolean(machines.PM2?.visible);
+  }
+  function addAlwaysEmail() { const v = document.getElementById("newAlwaysEmail").value.trim(); if (!v) return; state.settings.ALWAYS_EMAILS.push(v); document.getElementById("newAlwaysEmail").value = ""; renderAdminPanel(); }
+  function removeAlwaysEmail(i) { state.settings.ALWAYS_EMAILS.splice(i, 1); renderAdminPanel(); }
+  function addMonthlyEmail() { const v = document.getElementById("newMonthlyEmail").value.trim(); if (!v) return; state.settings.MONTHLY_EMAILS.push(v); document.getElementById("newMonthlyEmail").value = ""; renderAdminPanel(); }
+  function removeMonthlyEmail(i) { state.settings.MONTHLY_EMAILS.splice(i, 1); renderAdminPanel(); }
+  function addManager() {
+    const n = document.getElementById("newMgrName").value.trim(), e = document.getElementById("newMgrEmail").value.trim();
+    if (!n) return; state.settings.SHIFT_MANAGERS.push({ name: n, email: e });
+    document.getElementById("newMgrName").value = ""; document.getElementById("newMgrEmail").value = ""; renderAdminPanel();
+  }
+  function removeManager(i) { state.settings.SHIFT_MANAGERS.splice(i, 1); renderAdminPanel(); }
+  async function saveAdminSettings() {
+    state.settings.MACHINES = {
+      PM8: { visible: document.getElementById("chkPM8").checked, label: "מכונה 8 (PM8)" },
+      PM4: { visible: document.getElementById("chkPM4").checked, label: "מכונה 4 (PM4)" },
+      PM2: { visible: document.getElementById("chkPM2").checked, label: "מכונה 2 (PM2)" }
+    };
+    state.settings.ADMIN_PIN = 3301;
+    try {
+      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "saveSettings", updates: state.settings }) });
+      alert("✅ ההגדרות נשמרו בהצלחה בשרת!"); closeModal("adminModal"); renderAll();
+    } catch (e) { alert("שגיאה בשמירת ההגדרות"); }
+  }
+</script>
+</body>
+</html>
 
     
