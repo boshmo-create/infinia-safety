@@ -415,6 +415,11 @@
       </div>
     </div>
     <div class="form-group">
+          <div class="form-group">
+      <label>מספר אירוע התחלתי (מספור אוטומטי)</label>
+      <input type="number" id="adminStartNum" placeholder="7000" />
+    </div>
+
       <label>הצגת מכונות בממשק</label>
       <label style="font-weight:400;"><input type="checkbox" id="chkPM8" checked> מכונה 8 (PM8)</label>
       <label style="font-weight:400;"><input type="checkbox" id="chkPM4"> מכונה 4 (PM4)</label>
@@ -747,7 +752,9 @@
     const machines = state.settings.MACHINES || {};
     document.getElementById("chkPM8").checked = machines.PM8?.visible !== false;
     document.getElementById("chkPM4").checked = Boolean(machines.PM4?.visible);
-    document.getElementById("chkPM2").checked = Boolean(machines.PM2?.visible);
+    document.getElementById("chkPM2").checked = Boolean(machines.PM2?.visible)
+     document.getElementById("adminStartNum").value = state.settings.START_REPORT_NUMBER || 7000;
+ ;
   }
   function addAlwaysEmail() { const v = document.getElementById("newAlwaysEmail").value.trim(); if (!v) return; state.settings.ALWAYS_EMAILS.push(v); document.getElementById("newAlwaysEmail").value = ""; renderAdminPanel(); }
   function removeAlwaysEmail(i) { state.settings.ALWAYS_EMAILS.splice(i, 1); renderAdminPanel(); }
@@ -766,6 +773,8 @@
       PM2: { visible: document.getElementById("chkPM2").checked, label: "מכונה 2 (PM2)" }
     };
     state.settings.ADMIN_PIN = 3301;
+        state.settings.START_REPORT_NUMBER = Number(document.getElementById("adminStartNum").value) || 7000;
+
     try {
       await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "saveSettings", updates: state.settings }) });
       alert("✅ ההגדרות נשמרו בהצלחה בשרת!"); closeModal("adminModal"); renderAll();
