@@ -776,20 +776,31 @@
   }
 
   function removeManager(i) { state.settings.SHIFT_MANAGERS.splice(i, 1); renderAdminPanel(); }
-  async function saveAdminSettings() {
+  
+    async function saveAdminSettings() {
     state.settings.MACHINES = {
       PM8: { visible: document.getElementById("chkPM8").checked, label: "מכונה 8 (PM8)" },
       PM4: { visible: document.getElementById("chkPM4").checked, label: "מכונה 4 (PM4)" },
       PM2: { visible: document.getElementById("chkPM2").checked, label: "מכונה 2 (PM2)" }
     };
     state.settings.ADMIN_PIN = 3301;
-        state.settings.START_REPORT_NUMBER = Number(document.getElementById("adminStartNum").value) || 7000;
-
+    state.settings.START_REPORT_NUMBER = Number(document.getElementById("adminStartNum").value) || 7000;
     try {
-      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "saveSettings", updates: state.settings }) });
-      alert("✅ ההגדרות נשמרו בהצלחה בשרת!"); closeModal("adminModal"); renderAll();
-    } catch (e) { alert("שגיאה בשמירת ההגדרות"); }
-  }  const DEFAULT_REPORT_TYPES = ["מפגע בטיחות", "כמעט ונפגע", "פציעה"];
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({ action: "saveSettings", updates: state.settings })
+      });
+      renderAll();
+      closeModal("adminModal");
+      alert("✓ ההגדרות נשמרו בהצלחה");
+    } catch (e) {
+      alert("שגיאה בשמירת הגדרות");
+    }
+  }
+
+  const DEFAULT_REPORT_TYPES = ["מפגע בטיחות", "כמעט ונפגע", "פציעה"];
+
   state.selectedReportType = "מפגע בטיחות";
   state.customReportTypes = JSON.parse(localStorage.getItem("inf_custom_types") || "[]");
 
