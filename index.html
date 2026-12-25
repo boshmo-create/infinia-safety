@@ -956,7 +956,7 @@
   }
 
   renderManagers = function() {
-    const box = document.getElementById("managerChips");
+    const box = document.getElementById("managersChips");
     const list = (state.settings.SHIFT_MANAGERS || []).filter(m => matchMachine(m.machine || "PM8", state.currentMachine));
     if (!list.length) {
       box.innerHTML = `<span style="font-size:12px;color:var(--muted);">אין ראשי משמרת מוגדרים למכונה זו</span>`;
