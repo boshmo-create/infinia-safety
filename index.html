@@ -343,6 +343,31 @@
       <div class="chips" id="managersChips"></div>
       <div id="fixedEmailsInfo" style="margin-top:10px;font-size:12px;color:#475569;"></div>
     </div>
+    <div class="card">
+      <div class="section-title">5. סטטוס טיפול במפגע</div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button type="button" class="chip selected" id="btnStatusNotFixed" style="flex:1;text-align:center;justify-content:center;padding:12px;" onclick="setFixStatus('לא טופל')">לא טופל ❌</button>
+        <button type="button" class="chip" id="btnStatusFixed" style="flex:1;text-align:center;justify-content:center;padding:12px;" onclick="setFixStatus('טופל על ידי')">טופל על ידי ✅</button>
+      </div>
+
+      <div id="fixedBySection" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:#0B6B3A;">בחר מי סייע בטיפול (ניתן לבחור יותר מאחד):</div>
+        <div class="chips" id="fixedByChips"></div>
+
+        <div id="afterPhotoSection" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:#334155;">צילום לאחר טיפול (אופציונלי):</div>
+          <label class="photo-box" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:2px dashed #16a34a;border-radius:10px;background:#f0fdf4;cursor:pointer;color:#15803d;font-weight:700;">
+            <span>📷 הוסף תמונה לאחר טיפול</span>
+            <input type="file" id="afterPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleAfterPhoto(event)" />
+          </label>
+          <div id="afterPhotoPreviewWrap" class="hidden" style="margin-top:10px;text-align:center;">
+            <img id="afterPhotoPreview" style="max-width:100%;max-height:180px;border-radius:8px;border:1px solid #cbd5e1;" />
+            <div><button type="button" class="del-btn" style="margin-top:6px;" onclick="clearAfterPhoto()">הסר תמונה לאחר טיפול</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
 
     <div class="submit-bar">
       <button type="button" class="submit-btn" id="submitBtn" onclick="submitReport()">שלח דיווח בטיחות ✉️</button>
