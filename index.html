@@ -962,7 +962,8 @@
     } else {
       box.innerHTML = list.map(m => {
         const active = m.email && state.selectedManagerEmails.has(m.email);
-        return `<div class="chip ${active ? 'selected' : ''}" onclick="toggleManager('${m.email}', '${m.name}')">${m.name}${m.email ? '' : ' (ללא מייל)'}</div>`;
+       ?         return `<div class="chip ${active ? 'selected' : ''}" onclick="toggleManager('${m.email}', '${m.name}')">${m.name}${m.email ? '' : ' (ללא מייל)'}</div>`;
+'' : ' (ללא מייל)'}</div>`;
       }).join("");
     }
     const alwaysCount = (state.settings.ALWAYS_EMAILS || []).map(x => normEntry(x, "PM8")).filter(x => matchMachine(x.machine, state.currentMachine)).length;
@@ -971,21 +972,27 @@
       : `טרם הוגדרו כתובות קבועות עבור ${state.currentMachine} (ניתן להוסיף בהגדרות מנהל ⚙️)`;
   };
 
-  const origRenderAdmin = renderAdminPanel;
+   const origRenderAdmin = renderAdminPanel;
   renderAdminPanel = function() {
     origRenderAdmin();
     const always = (state.settings.ALWAYS_EMAILS || []).map(x => normEntry(x, "PM8"));
-    document.getElementById("adminAlwaysList").innerHTML = always.map((it, i) =>
-      `<div class="admin-list-item"><span>${it.email} <strong>[${it.machine === 'ALL' ? 'הכל' : it.machine}]</strong></span><button type="button" class="del-btn" onclick="removeAlways(${i})">מחק</button></div>`
-    ).join("");
+    document.getElementById("adminAlwaysList").innerHTML = always.map((it, i) => {
+      const tag = it.machine === "ALL" ? "הכל" : it.machine;
+      return `<div class="admin-list-item"><span>${it.email} <strong>[${tag}]</strong></span><button type="button" class="del-btn" onclick="removeAlways(${i})">מחק</button></div>`;
+    }).join("");
+
     const monthly = (state.settings.MONTHLY_EMAILS || []).map(x => normEntry(x, "ALL"));
-    document.getElementById("adminMonthlyList").innerHTML = monthly.map((it, i) =>
-      `<div class="admin-list-item"><span>${it.email} <strong>[${it.machine === 'ALL' ? 'הכל' : it.machine}]</strong></span><button type="button" class="del-btn" onclick="removeMonthly(${i})">מחק</button></div>`
-    ).join("");
+    document.getElementById("adminMonthlyList").innerHTML = monthly.map((it, i) => {
+      const tag = it.machine === "ALL" ? "הכל" : it.machine;
+      return `<div class="admin-list-item"><span>${it.email} <strong>[${tag}]</strong></span><button type="button" class="del-btn" onclick="removeMonthly(${i})">מחק</button></div>`;
+    }).join("");
+
     const mgrs = state.settings.SHIFT_MANAGERS || [];
     document.getElementById("adminManagersList").innerHTML = mgrs.map((m, i) => {
       const mc = m.machine || "PM8";
-      return `<div class="admin-list-item"><span><strong>${m.name}</strong> (${m.email || "ללא מייל"}) <strong>[${mc === 'ALL' ? 'הכל' : mc}]</strong></span><button type="button" class="del-btn" onclick="removeMgr(${i})">מחק</button></div>`;
+      const tag = mc === "ALL" ? "הכל" : mc;
+      const em = m.email || "ללא מייל";
+      return `<div class="admin-list-item"><span><strong>${m.name}</strong> (${em}) <strong>[${tag}]</strong></span><button type="button" class="del-btn" onclick="removeMgr(${i})">מחק</button></div>`;
     }).join("");
   };
 
@@ -1024,7 +1031,10 @@
   const origSubmitMultiMachine = submitReport;
   submitReport = async function() {
     const rawAlways = state.settings.ALWAYS_EMAILS || [];
-    state.settings.ALWAYS_EMAILS = rawAlways.map(x => normEntry(x, "PM8")).filter(x => matchMachine(x.machine, state.currentMachine)).map(x => x.email);
+    state.settings.ALWAYS_EMAILS = rawAlways
+      .map(x => normEntry(x, "PM8"))
+      .filter(x => matchMachine(x.machine, state.currentMachine))
+      .map(x => x.email);
     try {
       await origSubmitMultiMachine();
     } finally {
