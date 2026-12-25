@@ -965,7 +965,7 @@
               const noMail = m.email ? "" : " (ללא מייל)";
         return `<div class="chip ${active ? 'selected' : ''}" onclick="toggleManager('${m.email}', '${m.name}')">${m.name}${noMail}</div>`;
 
-'' :
+
       }).join("");
     }
     const alwaysCount = (state.settings.ALWAYS_EMAILS || []).map(x => normEntry(x, "PM8")).filter(x => matchMachine(x.machine, state.currentMachine)).length;
