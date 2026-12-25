@@ -764,11 +764,17 @@
   function removeAlwaysEmail(i) { state.settings.ALWAYS_EMAILS.splice(i, 1); renderAdminPanel(); }
   function addMonthlyEmail() { const v = document.getElementById("newMonthlyEmail").value.trim(); if (!v) return; state.settings.MONTHLY_EMAILS.push(v); document.getElementById("newMonthlyEmail").value = ""; renderAdminPanel(); }
   function removeMonthlyEmail(i) { state.settings.MONTHLY_EMAILS.splice(i, 1); renderAdminPanel(); }
-  function addManager() {
-    const n = document.getElementById("newMgrName").value.trim(), e = document.getElementById("newMgrEmail").value.trim();
-    if (!n) return; state.settings.SHIFT_MANAGERS.push({ name: n, email: e });
-    document.getElementById("newMgrName").value = ""; document.getElementById("newMgrEmail").value = ""; renderAdminPanel();
+    function addManager() {
+    const n = document.getElementById("newMgrName").value.trim();
+    const e = document.getElementById("newMgrEmail").value.trim();
+    if (!n) return;
+    if (!Array.isArray(state.settings.SHIFT_MANAGERS)) state.settings.SHIFT_MANAGERS = [];
+    state.settings.SHIFT_MANAGERS.push({ name: n, email: e });
+    document.getElementById("newMgrName").value = "";
+    document.getElementById("newMgrEmail").value = "";
+    renderAdminPanel();
   }
+
   function removeManager(i) { state.settings.SHIFT_MANAGERS.splice(i, 1); renderAdminPanel(); }
   async function saveAdminSettings() {
     state.settings.MACHINES = {
