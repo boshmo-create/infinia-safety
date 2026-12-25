@@ -540,7 +540,8 @@
   }
 
   async function loadServerData() {
-    const banner = document.getElementById("loadingBanner"); banner.classList.remove("hidden");
+    const banner = document.getElementById("loadingBanner"); banner.classList.remove("hidden")
+      ;try {
           const res = await fetch(API_URL + "?t=" + Date.now(), { redirect: "follow" });
 
     ;
