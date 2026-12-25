@@ -282,6 +282,8 @@
 <div class="tabs">
   <div class="tab active" id="tabReport" onclick="switchTab('report')">דיווח חדש</div>
   <div class="tab" id="tabStats" onclick="switchTab('stats')">דירוג חודשי 🏆</div>
+    <a href="https://jserv.aipm.co.il/shai/mni/mcPerfSite/#mcPerfPage" target="_blank" class="tab" style="text-decoration:none;">ביצועי מכונות 📊</a>
+
 </div>
 <div class="container">
   <div id="loadingBanner" class="loader hidden">טוען נתונים מהמערכת...</div>
@@ -309,6 +311,8 @@
         <div class="sub-label">שלב ג׳: בחר צד</div>
         <div class="grid-buttons" id="sidesGrid"></div>
       </div>
+      <div class="sub-label">מיקום מדויק / תחנה (אופציונלי)</div>
+      <input type="text" id="exactLocInput" placeholder="לדוגמה: פרס 3 / גליל מוביל..." oninput="renderLocationWizard()" />
 
       <div id="selectedLocationSummary" class="selected-summary hidden"></div>
     </div>
@@ -885,7 +889,21 @@
     } finally {
       btn.disabled = false; btn.textContent = "שלח דיווח בטיחות ✉️";
     }
+  };  const origGetFullLoc = getFullLocationString;
+  getFullLocationString = function() {
+    const base = origGetFullLoc();
+    if (!base) return "";
+    const exact = (document.getElementById("exactLocInput")?.value || "").trim();
+    return exact ? `${base} - ${exact}` : base;
   };
+
+  const origSubmitAfterExact = submitReport;
+  submitReport = async function() {
+    await origSubmitAfterExact();
+    const box = document.getElementById("exactLocInput");
+    if (box && !state.selectedFloor) box.value = "";
+  };
+
 
 </script>
 </body>
