@@ -1074,6 +1074,121 @@
       renderManagers();
     }
   };
+  state.fixStatus = "לא טופל";
+  state.fixedByList = new Set();
+  state.afterPhotoBase64 = "";
+
+  function getFixedByOptions() {
+    const reporterName = (state.worker && state.worker.name) ? state.worker.name.trim() : "המדווח עצמו";
+    return [reporterName, "חשמלאי", "מכשירן", "מכונאי", "מנהל משמרת", "צוות מגלילה"];
+  }
+
+  function renderFixedByChips() {
+    const box = document.getElementById("fixedByChips");
+    if (!box) return;
+    const opts = getFixedByOptions();
+    box.innerHTML = opts.map(name => {
+      const sel = state.fixedByList.has(name) ? "selected" : "";
+      const safeName = name.replace(/'/g, "\\'");
+      return `<div class="chip ${sel}" onclick="toggleFixedBy('${safeName}')">${name}</div>`;
+    }).join("");
+    const photoSec = document.getElementById("afterPhotoSection");
+    if (photoSec) {
+      if (state.fixedByList.size > 0) photoSec.classList.remove("hidden");
+      else photoSec.classList.add("hidden");
+    }
+  }
+
+  function setFixStatus(status) {
+    state.fixStatus = status;
+    const btnNot = document.getElementById("btnStatusNotFixed");
+    const btnYes = document.getElementById("btnStatusFixed");
+    const sec = document.getElementById("fixedBySection");
+    if (status === "טופל על ידי") {
+      btnYes.classList.add("selected");
+      btnNot.classList.remove("selected");
+      sec.classList.remove("hidden");
+      renderFixedByChips();
+    } else {
+      btnNot.classList.add("selected");
+      btnYes.classList.remove("selected");
+      sec.classList.add("hidden");
+      state.fixedByList.clear();
+      clearAfterPhoto();
+    }
+  }
+
+  function toggleFixedBy(name) {
+    if (state.fixedByList.has(name)) state.fixedByList.delete(name);
+    else state.fixedByList.add(name);
+    renderFixedByChips();
+  }
+
+  function handleAfterPhoto(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        const maxW = 1000;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        state.afterPhotoBase64 = canvas.toDataURL("image/jpeg", 0.78);
+        document.getElementById("afterPhotoPreview").src = state.afterPhotoBase64;
+        document.getElementById("afterPhotoPreviewWrap").classList.remove("hidden");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearAfterPhoto() {
+    state.afterPhotoBase64 = "";
+    const inp = document.getElementById("afterPhotoInput");
+    if (inp) inp.value = "";
+    const wrap = document.getElementById("afterPhotoPreviewWrap");
+    if (wrap) wrap.classList.add("hidden");
+  }
+
+  const origRenderAllFix = renderAll;
+  renderAll = function() {
+    origRenderAllFix();
+    renderFixedByChips();
+    const fixedEl = document.getElementById("fixedEmailsInfo");
+    if (fixedEl) {
+      const cnt = (state.settings.ALWAYS_EMAILS || []).map(x => normEntry(x, "PM8")).filter(x => matchMachine(x.machine, state.currentMachine)).length;
+      fixedEl.textContent = cnt > 0
+        ? `✓ נשלח אוטומטית גם ל-${cnt} כתובות קבועות עבור ${state.currentMachine}`
+        : `טרם הוגדרו כתובות קבועות עבור ${state.currentMachine} (ניתן להוסיף בהגדרות מנהל ⚙️)`;
+    }
+  };
+
+  const origFetchFix = window.fetch;
+  window.fetch = function(url, opts) {
+    if (opts && opts.method === "POST" && typeof opts.body === "string") {
+      try {
+        const parsed = JSON.parse(opts.body);
+           if (parsed.action === "submitReport") {
+          parsed.fixStatus = state.fixStatus || "לא טופל";
+          parsed.fixedBy = Array.from(state.fixedByList || []).join(", ");
+          parsed.afterPhotoBase64 = state.afterPhotoBase64 || "";
+          opts.body = JSON.stringify(parsed);
+        }
+
+      } catch (e) {}
+    }
+    return origFetchFix.apply(this, arguments);
+  };
+
+  const origSubmitResetFix = submitReport;
+  submitReport = async function() {
+    await origSubmitResetFix();
+    setFixStatus("לא טופל");
+  };
 
 
 </script>
