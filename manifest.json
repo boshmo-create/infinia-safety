@@ -1,6 +1,7 @@
 {
   "name": "דיווח בטיחות - אינפיניה",
-  "short_name": "בטיחות PM8",
+   "short_name": "בטיחות אינפיניה",
+
   "start_url": "/infinia-safety/",
   "display": "standalone",
   "background_color": "#0B6B3A",
