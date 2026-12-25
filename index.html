@@ -1189,6 +1189,18 @@
     await origSubmitResetFix();
     setFixStatus("לא טופל");
   };
+  toggleManager = function(arg1, arg2) {
+    const mgrs = state.settings.SHIFT_MANAGERS || [];
+    const found = mgrs.find(m => m.email === arg1 || m.email === arg2 || m.name === arg1 || m.name === arg2);
+    const email = found ? found.email : (String(arg1).includes("@") ? arg1 : (String(arg2).includes("@") ? arg2 : ""));
+    if (!email) {
+      alert("עדיין לא הוגדר מייל עבור איש קשר זה");
+      return;
+    }
+    if (state.selectedManagerEmails.has(email)) state.selectedManagerEmails.delete(email);
+    else state.selectedManagerEmails.add(email);
+    renderManagers();
+  };
 
 
 </script>
