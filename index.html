@@ -1168,19 +1168,26 @@
   };
 
   const origFetchFix = window.fetch;
-  window.fetch = function(url, opts) {
-        if (opts && opts.method === "POST") opts.redirect = "follow";
-
+  window.fetch = async function(url, opts) {
     if (opts && opts.method === "POST" && typeof opts.body === "string") {
       try {
         const parsed = JSON.parse(opts.body);
-           if (parsed.action === "submitReport") {
+        if (parsed.action === "submitReport") {
           parsed.fixStatus = state.fixStatus || "לא טופל";
           parsed.fixedBy = Array.from(state.fixedByList || []).join(", ");
           parsed.afterPhotoBase64 = state.afterPhotoBase64 || "";
           opts.body = JSON.stringify(parsed);
+          await origFetchFix.call(this, url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: opts.body
+          });
+          return new Response(JSON.stringify({ status: "ok" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+          });
         }
-
       } catch (e) {}
     }
     return origFetchFix.apply(this, arguments);
