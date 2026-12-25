@@ -970,9 +970,13 @@
       }).join("");
     }
     const alwaysCount = (state.settings.ALWAYS_EMAILS || []).map(x => normEntry(x, "PM8")).filter(x => matchMachine(x.machine, state.currentMachine)).length;
-    document.getElementById("alwaysEmailsInfo").textContent = alwaysCount > 0
-      ? `✓ נשלח אוטומטית גם ל-${alwaysCount} כתובות קבועות עבור ${state.currentMachine}`
-      : `טרם הוגדרו כתובות קבועות עבור ${state.currentMachine} (ניתן להוסיף בהגדרות מנהל ⚙️)`;
+    const infoEl = document.getElementById("alwaysEmailsInfo") || document.getElementById("alwaysInfoText") || document.getElementById("alwaysCountInfo");
+    if (infoEl) {
+      infoEl.textContent = alwaysCount > 0
+        ? `✓ נשלח אוטומטית גם ל-${alwaysCount} כתובות קבועות עבור ${state.currentMachine}`
+        : `טרם הוגדרו כתובות קבועות עבור ${state.currentMachine} (ניתן להוסיף בהגדרות מנהל ⚙️)`;
+    }
+
   };
 
    const origRenderAdmin = renderAdminPanel;
