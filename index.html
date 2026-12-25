@@ -460,7 +460,8 @@
   </div>
 </div>
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbxhySq0MdrdESKjthBgBJkOpjZHL9km1er5OTwQtvnPdi3mjhqFs2xIHm-TYFo1Jbm6/exec";
+   const API_URL = "https://script.google.com/macros/s/AKfycbxhySq0MdrdESKjthBgBJkOpjZHL9km1er5OTwQtvnPdi3mjhqFs2xIHm-TYFo1Jbm6/exec";
+
 
   const FLOOR_STRUCTURE = {
     "קומת קרקע": {
@@ -540,8 +541,9 @@
 
   async function loadServerData() {
     const banner = document.getElementById("loadingBanner"); banner.classList.remove("hidden");
-    try {
-      const res = await fetch(API_URL);
+          const res = await fetch(API_URL + "?t=" + Date.now(), { redirect: "follow" });
+
+    ;
       const data = await res.json();
       if (data.status === "ok") {
         if (data.settings) state.settings = { ...state.settings, ...data.settings };
